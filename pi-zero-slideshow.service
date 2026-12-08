@@ -1,0 +1,18 @@
+[Unit]
+Description=Pi Zero HDMI slideshow
+After=local-fs.target sound.target
+
+[Service]
+User=pi-slideshow
+Group=pi-slideshow
+SupplementaryGroups=video render audio
+StateDirectory=pi-zero-slideshow
+StateDirectoryMode=0750
+ExecStart=/usr/bin/python3 /opt/pi-zero-slideshow/app.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

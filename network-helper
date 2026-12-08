@@ -1,0 +1,229 @@
+#!/bin/bash
+set -u
+export LC_ALL=C.UTF-8
+NETDIR=/etc/pi-zero-slideshow/network
+SELF=/opt/pi-zero-slideshow/network-helper
+die() { echo "$*" >&2; exit 1; }
+RE_UUID='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+RE_IP4='^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$'
+ok_ip4()  { [[ "$1" =~ $RE_IP4 ]]; }
+ok_cidr() { [[ "$1" == */* ]] || return 1; local p="${1#*/}"; ok_ip4 "${1%/*}" && [[ "$p" =~ ^[0-9]{1,2}$ ]] && [ "$p" -ge 8 ] && [ "$p" -le 30 ]; }
+ok_dns()  { local d list; IFS=, read -ra list <<< "$1"; [ ${#list[@]} -ge 1 ] && [ ${#list[@]} -le 3 ] || return 1; for d in "${list[@]}"; do ok_ip4 "$d" || return 1; done; }
+net_conn_ok() {      # a NetworkManager cable or Wi-Fi connection
+  local t; t=$(nmcli -g connection.type con show "$1" 2>/dev/null) || return 1
+  case "$t" in 802-3-ethernet|802-11-wireless) return 0 ;; *) return 1 ;; esac
+}
+net_timers_stop() {
+  local u; for u in pi-slide-net-apply pi-slide-net-undo; do systemctl stop "$u.timer" "$u.service" >/dev/null 2>&1; systemctl reset-failed "$u.timer" "$u.service" >/dev/null 2>&1; done
+}
+net_set() {
+  local u="$1" m="$2" a="${3:-}" g="${4:-}" d="${5:-}"
+  [[ "$u" =~ $RE_UUID ]] || die "bad connection"
+  net_conn_ok "$u" || die "That network connection was not found"
+  case "$m" in
+    auto) a=""; g=""; d="" ;;
+    manual)
+      ok_cidr "$a" || die "Type the address like 192.168.1.50 (and the network size, e.g. /24)"
+      ok_ip4 "$g" || die "Type the router (gateway) address"
+      ok_dns "$d" || die "Type one to three DNS addresses" ;;
+    *) die "unknown method" ;;
+  esac
+  mkdir -p "$NETDIR"; chmod 700 "$NETDIR"
+  # what to go back to: the settings before the first change that is still waiting
+  if [ -f "$NETDIR/old" ]; then
+    [ "$(head -n1 "$NETDIR/old")" = "$u" ] || die "Another network change is still waiting — open the page at its new address, or wait 3 minutes"
+  else
+    local now; now=$(nmcli -g ipv4.method,ipv4.addresses,ipv4.gateway,ipv4.dns,ipv4.ignore-auto-dns con show "$u") || die "could not read the network settings"
+    ( umask 077; printf '%s\n%s\n' "$u" "$now" > "$NETDIR/old" )
+  fi
+  ( umask 077; printf '%s\n' "$u" "$m" "$a" "$g" "$d" > "$NETDIR/new" )
+  net_timers_stop
+  # AccuracySec=1s: a timer's default accuracy is a minute (the change came 12 s late, the going back 40 s late)
+  systemd-run --quiet --collect --unit=pi-slide-net-undo --on-active=180 --timer-property=AccuracySec=1s "$SELF" net-undo || die "could not start the safety timer"
+  systemd-run --quiet --collect --unit=pi-slide-net-apply --on-active=3 --timer-property=AccuracySec=1s "$SELF" net-apply || die "could not start the change"
+  return 0
+}
+net_apply() {
+  [ -f "$NETDIR/new" ] || exit 0
+  local L; mapfile -t L < "$NETDIR/new"
+  local u="${L[0]:-}" m="${L[1]:-}" a="${L[2]:-}" g="${L[3]:-}" d="${L[4]:-}"
+  [[ "$u" =~ $RE_UUID ]] || die "bad saved connection"
+  if [ "$m" = manual ]; then
+    ok_cidr "$a" && ok_ip4 "$g" && ok_dns "$d" || die "bad saved settings"
+    nmcli con mod "$u" ipv4.method manual ipv4.addresses "$a" ipv4.gateway "$g" ipv4.dns "${d//,/ }" ipv4.ignore-auto-dns yes || die "NetworkManager refused the settings"
+  else
+    nmcli con mod "$u" ipv4.method auto ipv4.addresses "" ipv4.gateway "" ipv4.dns "" ipv4.ignore-auto-dns no || die "NetworkManager refused the settings"
+  fi
+  # NetworkManager keeps these in netplan (Raspberry Pi OS): let it read them back before switching over
+  sleep 1
+  nmcli con up "$u" >/dev/null 2>&1
+  local dev; dev=$(nmcli -g GENERAL.DEVICES con show "$u" 2>/dev/null | head -n1)
+  # a fixed address that did not arrive: once more
+  if [ "$m" = manual ] && [ -n "$dev" ] && ! ip -4 -o addr show dev "$dev" | grep -q " ${a%/*}/"; then
+    sleep 2; nmcli con up "$u" >/dev/null 2>&1
+  fi
+  # for the log (journalctl -u pi-slide-net-apply): what NetworkManager holds now, and the addresses the card got
+  echo "net-apply: wanted $m ${a:-} · NetworkManager: $(nmcli -g ipv4.method,ipv4.addresses con show "$u" | tr '\n' ' ') · ${dev:-?}: $(ip -4 -o addr show dev "${dev:-lo}" | awk '{print $4}' | tr '\n' ' ')"
+  return 0
+}
+net_undo() {
+  [ -f "$NETDIR/old" ] || exit 0
+  local L; mapfile -t L < "$NETDIR/old"
+  local u="${L[0]:-}"
+  [[ "$u" =~ $RE_UUID ]] || die "bad saved connection"
+  nmcli con mod "$u" ipv4.method "${L[1]:-auto}" ipv4.addresses "${L[2]:-}" ipv4.gateway "${L[3]:-}" ipv4.dns "${L[4]:-}" ipv4.ignore-auto-dns "${L[5]:-no}"
+  sleep 1
+  nmcli con up "$u" >/dev/null 2>&1
+  rm -f "$NETDIR/old" "$NETDIR/new"
+  systemctl stop pi-slide-net-apply.timer >/dev/null 2>&1
+  # for the log (journalctl -u pi-slide-net-undo, or -u pi-slide-net-restore after a restart)
+  echo "net-undo: restored the earlier settings of $u ($(nmcli -g ipv4.method,ipv4.addresses con show "$u" 2>/dev/null | tr '\n' ' '))"
+  return 0
+}
+net_keep() {
+  net_timers_stop
+  rm -f "$NETDIR/old" "$NETDIR/new"
+  return 0
+}
+
+NMDIR=/etc/NetworkManager/system-connections
+ok_ssid() { [ -n "$1" ] && [ "$(printf '%s' "$1" | wc -c)" -le 32 ] && ! [[ "$1" =~ [[:cntrl:]] ]]; }
+wifi_dev() { nmcli -t -f DEVICE,TYPE dev 2>/dev/null | awk -F: '$2=="wifi"{print $1; exit}'; }
+wifi_on_check() { nmcli radio wifi 2>/dev/null | grep -q enabled || die "Wi-Fi is off — turn it on first"; }
+# a keyfile value: backslashes and spaces written the way NetworkManager reads them back
+esc_kf() { local s="$1"; s="${s//\\/\\\\}"; s="${s// /\\s}"; printf '%s' "$s"; }
+wifi_scan() {
+  local d; d=$(wifi_dev); [ -n "$d" ] || die "This Pi has no Wi-Fi"
+  wifi_on_check
+  nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY,CHAN dev wifi list ifname "$d" --rescan yes 2>/dev/null
+  return 0
+}
+wifi_connect() {
+  local ssid="$1" sec="$2" vis="$3" pw="" d uuid file bytes f old
+  ok_ssid "$ssid" || die "Type the network name (32 characters at most)"
+  case "$sec" in open|wpa|sae) ;; *) die "unknown security" ;; esac
+  case "$vis" in hidden|visible) ;; *) die "usage" ;; esac
+  IFS= read -r pw || true
+  if [ "$sec" != open ]; then
+    { [ ${#pw} -ge 8 ] && [ ${#pw} -le 63 ] && [[ "$pw" =~ ^[[:print:]]+$ ]]; } || [[ "$pw" =~ ^[0-9A-Fa-f]{64}$ ]] || die "A Wi-Fi password has 8 to 63 characters"
+  fi
+  d=$(wifi_dev); [ -n "$d" ] || die "This Pi has no Wi-Fi"
+  wifi_on_check
+  # the network name as a list of bytes: any name (spaces, quotes, other scripts) is written safely
+  bytes=$(printf '%s' "$ssid" | od -An -tu1 -v | tr -s ' \n' ';' | sed 's/^;//; s/;$//')
+  uuid=$(cat /proc/sys/kernel/random/uuid)
+  mkdir -p "$NMDIR"
+  file="$NMDIR/bk-wifi-$uuid.nmconnection"
+  ( umask 077
+    {
+      printf '[connection]\nid=Wi-Fi %s\nuuid=%s\ntype=wifi\ninterface-name=%s\nautoconnect=true\n\n' "$(printf '%s' "$ssid" | tr -c 'A-Za-z0-9 _.-' '_')" "$uuid" "$d"
+      printf '[wifi]\nmode=infrastructure\nssid=%s;\nhidden=%s\n\n' "$bytes" "$([ "$vis" = hidden ] && echo true || echo false)"
+      [ "$sec" = open ] || printf '[wifi-security]\nkey-mgmt=%s\npsk=%s\n\n' "$([ "$sec" = sae ] && echo sae || echo wpa-psk)" "$(esc_kf "$pw")"
+      printf '[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
+    } > "$file" )
+  pw=""
+  nmcli con reload || { rm -f "$file"; die "NetworkManager did not read the new network"; }
+  if ! nmcli --wait 45 con up uuid "$uuid" >/dev/null 2>&1; then
+    nmcli con delete uuid "$uuid" >/dev/null 2>&1; rm -f "$file"
+    die "Could not join \"$ssid\" — is the password right, and is the network in reach?"
+  fi
+  return 0
+}
+wifi_forget() {
+  [[ "$1" =~ $RE_UUID ]] || die "bad connection"
+  [ "$(nmcli -g connection.type con show "$1" 2>/dev/null)" = 802-11-wireless ] || die "That Wi-Fi network was not found"
+  nmcli con delete uuid "$1" >/dev/null || die "Could not forget it"
+  return 0
+}
+wifi_up() {           # join a saved network now (its password is saved with it)
+  [[ "$1" =~ $RE_UUID ]] || die "bad connection"
+  [ "$(nmcli -g connection.type con show "$1" 2>/dev/null)" = 802-11-wireless ] || die "That Wi-Fi network was not found"
+  wifi_on_check
+  nmcli --wait 45 con up uuid "$1" >/dev/null 2>&1 || die "Could not join it — is the network in reach, and is its password still the same?"
+  return 0
+}
+wifi_radio() {
+  case "$1" in
+    on)  rfkill unblock wifi 2>/dev/null; nmcli radio wifi on || die "Could not turn Wi-Fi on" ;;
+    off) nmcli radio wifi off || die "Could not turn Wi-Fi off" ;;
+    *) die "usage" ;;
+  esac
+  return 0
+}
+# Wi-Fi uses the radio rules of its country: Raspberry Pi OS keeps Wi-Fi off until the country is set
+wifi_country() {
+  local cc="$1"
+  [[ "$cc" =~ ^[A-Z]{2}$ ]] || die "Choose the country"
+  grep -q "^${cc}	" /usr/share/zoneinfo/iso3166.tab 2>/dev/null || die "Unknown country"
+  if command -v raspi-config >/dev/null; then
+    raspi-config nonint do_wifi_country "$cc" >/dev/null 2>&1 || die "Could not set the country"
+  else
+    command -v iw >/dev/null && iw reg set "$cc" 2>/dev/null
+  fi
+  rfkill unblock wifi 2>/dev/null
+  return 0
+}
+
+# ---------------- the clock ----------------
+# a clock chip (a DS3231 on I2C) takes the time too: it keeps it while the Pi is off
+rtc_write() { if [ -e /dev/rtc0 ] && command -v hwclock >/dev/null; then hwclock -w 2>/dev/null || true; fi; }
+time_sync() {
+  # chrony keeps the clock instead of systemd-timesyncd on some systems: ask it at once
+  if systemctl is-active --quiet chrony.service || systemctl is-active --quiet chronyd.service; then
+    chronyc -a 'burst 4/4' >/dev/null 2>&1 || true
+    chronyc -a makestep >/dev/null 2>&1 || die "Could not ask the time service (chrony)"
+    chronyc waitsync 15 0 0 1 >/dev/null 2>&1 && rtc_write
+    return 0
+  fi
+  local f=/var/lib/systemd/timesync/clock before
+  before=$(stat -c %Y "$f" 2>/dev/null || echo 0)
+  timedatectl set-ntp true >/dev/null 2>&1
+  systemctl restart systemd-timesyncd.service || die "Could not restart the time service"
+  for _ in $(seq 1 15); do        # the time service asks at once; wait for the answer
+    [ "$(stat -c %Y "$f" 2>/dev/null || echo 0)" -gt "$before" ] && { rtc_write; return 0; }
+    sleep 1
+  done
+  return 0
+}
+# no internet: the time from the phone / computer the page is open on (seconds since 1970). Internet time stays
+# on and takes over when the internet comes. (timedatectl set-time refuses while internet time is on: date does it.)
+set_time() {
+  local s="$1"
+  [[ "$s" =~ ^[0-9]{10}$ ]] && [ "$s" -ge 1704067200 ] && [ "$s" -le 4102444800 ] || die "That time is not right"
+  date -s "@$s" >/dev/null || die "Could not set the clock"
+  rtc_write
+  return 0
+}
+
+case "${1:-}" in
+  net-apply) net_apply; exit $? ;;
+  net-undo) net_undo; exit $? ;;
+esac
+# One bounded, line-oriented request per local socket connection.
+IFS= read -r action || exit 1
+args=()
+while IFS= read -r field; do
+  (( ${#args[@]} < 6 && ${#field} <= 256 )) || exit 1
+  args+=("$field")
+done
+set -- "${args[@]}"
+dispatch() {
+  case "$action:$#" in
+    net-set:2|net-set:5) net_set "$@" ;;
+    net-keep:0) [ -s "$NETDIR/old" ] || die "No pending address change."; systemctl is-active --quiet pi-slide-net-apply.timer && die "Wait until the address has changed."; net_keep ;;
+    player-restart:0) systemd-run --quiet --collect --on-active=2 /usr/bin/systemctl restart pi-zero-slideshow.service ;;
+    pi-reboot:0) systemd-run --quiet --collect --on-active=3 /usr/bin/systemctl reboot ;;
+    pi-shutdown:0) systemd-run --quiet --collect --on-active=3 /usr/bin/systemctl poweroff ;;
+    time-sync:0) time_sync ;;
+    set-time:1) set_time "$1" ;;
+    wifi-scan:0) wifi_scan ;;
+    wifi-up:1) wifi_up "$1" ;;
+    wifi-forget:1) wifi_forget "$1" ;;
+    wifi-radio:1) wifi_radio "$1" ;;
+    wifi-country:1) wifi_country "$1" ;;
+    wifi-connect:4) wifi_connect "$1" "$2" "$3" <<< "$4" ;;
+    *) die "Unknown network action." ;;
+  esac
+}
+# Keep status separate from output, including errors from the original helper.
+if ( dispatch ) 2>&1; then echo SLIDE_NET_OK; else echo SLIDE_NET_ERROR; fi

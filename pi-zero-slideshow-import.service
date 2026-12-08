@@ -1,0 +1,11 @@
+[Unit]
+Description=Import slideshow images from mounted NAS
+After=network-online.target pi-zero-slideshow.service
+ConditionPathExists=/etc/default/pi-zero-slideshow-import
+
+[Service]
+Type=oneshot
+User=pi-slideshow
+Group=pi-slideshow
+EnvironmentFile=/etc/default/pi-zero-slideshow-import
+ExecStart=/opt/pi-zero-slideshow/import-images.sh

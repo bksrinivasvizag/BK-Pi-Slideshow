@@ -1,0 +1,12 @@
+[Unit]
+Description=Undo a slideshow network change that was not kept before a restart
+After=NetworkManager.service
+ConditionPathExists=/etc/pi-zero-slideshow/network/old
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pi-zero-slideshow/network-helper net-undo
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target

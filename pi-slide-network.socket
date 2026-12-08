@@ -1,0 +1,13 @@
+[Unit]
+Description=Slideshow network settings socket
+
+[Socket]
+ListenStream=/run/pi-slide-network.sock
+SocketUser=root
+SocketGroup=pi-slideshow
+SocketMode=0660
+Accept=yes
+MaxConnections=2
+
+[Install]
+WantedBy=sockets.target

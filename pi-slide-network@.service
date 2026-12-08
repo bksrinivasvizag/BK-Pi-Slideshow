@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply a slideshow network request
+
+[Service]
+ExecStart=/usr/bin/flock -w 1 /run/pi-slide-network.lock /opt/pi-zero-slideshow/network-helper
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=80

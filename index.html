@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en" class="theme-midnight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-title" content="BK Pi Slideshow">
+<title>BK Pi Slideshow</title>
+<link rel="icon" href="/icon.svg">
+<style>
+/* The look of BK Audio Player (its Midnight theme): the same colours, top bar, settings and sign-in card. */
+:root{--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--radius:10px;--row-radius:6px}
+.theme-midnight{--bg:#0f1117;--toolbar:#0b0d12;--panel:#171a23;--panel2:#141720;--border:#232735;--text:#e7e9ee;--muted:#8a92a6;
+  --accent:#9d86ff;--accent-grad:linear-gradient(90deg,#7c5cff,#ff5c9a);--hover:#1e2230;--sel:#262b3d;--input:#0f1117;
+  --track:#2a2f40;--chip:#2a2f40;--chip-text:#a9b0c3;--hdr-color:#8a92a6;--warn:#EF9F27;--bad:#e5484d;--good:#3fb950}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--font);color-scheme:dark}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--border);background:var(--chip);color:var(--text);border-radius:6px;padding:6px 12px;touch-action:manipulation}
+button:hover:enabled{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+button.small{padding:3px 9px;font-size:12px}
+button.link-btn{background:none;border:0;color:var(--accent);padding:4px 6px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select,input[type=text],input[type=password],input[type=number],input[type=time],input[type=date]{background:var(--input);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);min-width:0}
+select:focus,input:focus{border-color:var(--accent);outline:none}
+input[type=range]{accent-color:var(--accent)}
+a{color:var(--accent)}
+.muted,.sub{color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+
+/* top bar */
+.toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--toolbar);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--accent);white-space:nowrap;flex:1;min-width:0}
+.logo{width:22px;height:22px;flex:none}
+.tb-name{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 9px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:11.5px;font-weight:600;line-height:1.6}
+.icon-btn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:transparent;color:var(--muted);border-radius:6px;text-decoration:none}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+.icon-btn svg{width:18px;height:18px}
+.conn{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}
+.conn.off{background:var(--bad)}
+
+/* bars across the top */
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:10px auto 0;max-width:1156px;padding:9px 12px;border-radius:8px;font-size:13px;background:rgba(239,159,39,.14);box-shadow:inset 3px 0 0 var(--warn)}
+.phone .banner{margin:10px 12px 0}
+.banner-btns{display:flex;gap:6px;flex-wrap:wrap}
+
+/* page */
+.layout{display:grid;grid-template-columns:minmax(280px,370px) minmax(0,1fr);gap:12px;padding:12px;max-width:1180px;margin:0 auto;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.panel-hdr{display:flex;align-items:center;gap:6px;min-height:42px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--hdr-color);font-weight:600}
+.panel-hdr .grow{flex:1}
+.panel-body{padding:12px}
+.text-btn{border:0;background:none;color:var(--accent);padding:4px 8px;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0}
+.text-btn:hover:enabled{background:var(--hover)}
+.tv-panel{position:sticky;top:58px}
+.frame{width:100%;aspect-ratio:16/9;background:#090a0d;border-radius:8px;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px;margin:0 auto}
+.frame img{width:100%;height:100%;object-fit:var(--sizing,contain)}
+.np-label{margin-top:10px}
+.np-title{font-size:17px;font-weight:700;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+.chip{border-radius:999px;background:var(--chip);color:var(--chip-text);border:1px solid transparent;padding:6px 13px;font-size:12.5px}
+.chip.on{background:var(--accent);color:#fff;font-weight:600}
+.chip:hover:enabled{border-color:var(--accent)}
+.np-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
+.upcoming{display:block;width:100%;text-align:left;margin-top:8px;background:rgba(157,134,255,.12);border-color:transparent;color:var(--text);font-size:12.5px}
+.hint{color:var(--muted);font-size:12px;margin:10px 0 0;line-height:1.5}
+
+/* pictures */
+.list{max-height:min(66vh,680px);overflow-y:auto}
+.row{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 12px;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--hover)}
+.row .t{flex:1;min-width:0}
+.row .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thumb{width:72px;height:41px;object-fit:contain;background:#090a0d;border-radius:4px;flex:none}
+.row.excluded .thumb{opacity:.4}
+.row-btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.row-btns button{padding:3px 9px;font-size:12px}
+.empty{padding:26px 12px;text-align:center;color:var(--muted)}
+.lib-note{padding:8px 12px;border-top:1px solid var(--border)}
+.tv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding:12px}
+.tv-grid button{padding:0;border-radius:8px;overflow:hidden;background:var(--panel2);text-align:left}
+.tv-grid img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#090a0d}
+.tv-grid span{display:block;padding:4px 7px;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-grid .now span{color:var(--accent);font-weight:600}
+
+/* dialogs and settings */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50}
+.dialog{position:fixed;left:50%;top:40px;transform:translateX(-50%);width:580px;max-width:calc(100vw - 16px);max-height:calc(100vh - 56px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden}
+.dlg-hdr{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 18px;font-weight:700;font-size:15px;border-bottom:1px solid var(--border)}
+.dlg-body{padding:6px 18px 18px;overflow-y:auto}
+.set-sec{border-bottom:1px solid var(--border)}
+.set-sec:last-child{border-bottom:0}
+.set-sec-head{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:13px 8px;background:none;border:0;border-radius:var(--row-radius);text-align:left;font-size:17px;font-weight:700;color:var(--accent)}
+.set-sec-head:hover:enabled{background:var(--hover)}
+.set-sec-head small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.set-sec-head .chev{margin-left:auto;display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;border-radius:50%;background:var(--chip);color:var(--accent);flex:none;transition:transform .18s;transform:rotate(90deg)}
+.set-sec-head .chev svg{width:16px;height:16px}
+.set-sec.open>.set-sec-head{background:var(--sel)}
+.set-sec.open>.set-sec-head .chev{transform:rotate(-90deg)}
+.set-sec-body{display:none;padding:6px 8px 14px}
+.set-sec.open>.set-sec-body{display:block}
+.dlg-body h4{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 0 8px}
+.dlg-body h5{font-size:12.5px;margin:16px 0 8px}
+.set-row{display:flex;align-items:center;gap:8px 10px;margin-bottom:8px;flex-wrap:wrap}
+.set-row>select{flex:1}
+.set-row input[type=text],.set-row input[type=password]{flex:1;max-width:280px}
+.set-row.end{justify-content:flex-end}
+.set-note{font-size:11.5px;color:var(--muted);margin:-2px 0 10px;line-height:1.5}
+.set-note.warn{color:#f0b35a}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:var(--input);flex:none}
+.seg button{border:0;border-left:1px solid var(--border);border-radius:0;background:transparent;color:var(--muted);padding:4px 10px;font-size:12px;white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button:hover:enabled{color:var(--text)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.confirm-dialog{width:440px;top:22vh}
+.confirm-msg{font-weight:600;font-size:14.5px;margin:16px 0 8px;line-height:1.4}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:4px 0 12px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.slot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding:8px 0}
+.slot div{min-width:0;overflow-wrap:anywhere}
+.slot small{display:block;color:var(--muted)}
+.draft{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;color:var(--muted);font-size:12px}
+
+/* phone, tablet and Companion */
+.rkey{color:var(--accent);letter-spacing:.06em}
+.rq-card{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--input)}
+.qr-image{padding:0;border:0;background:#fff;line-height:0;border-radius:4px;flex:none}
+.qr-image img{height:auto;display:block;image-rendering:pixelated}
+.rq-side{display:grid;gap:8px;flex:1;min-width:0}
+.rq-url{border:1px solid var(--border);border-radius:6px;padding:6px;overflow-wrap:anywhere;font:12px ui-monospace,Menlo,Consolas,monospace}
+.rq-links{display:grid;gap:8px;margin:10px 0}
+.rq-link{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--input);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.rq-link b{display:block;color:var(--text)}
+@media(max-width:460px){.rq-card{flex-wrap:wrap}}
+
+/* network (as in BK Audio Player) */
+.set-row.net-now{display:block;color:var(--muted)}
+.net-now b{color:var(--text)}
+.net-pending{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;margin:4px 0 10px;border-radius:8px;background:rgba(239,159,39,.14);box-shadow:inset 3px 0 0 var(--warn);font-size:12.5px;line-height:1.45}
+.net-pending svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--warn)}
+.wifi-bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px;flex:none}
+.wifi-bars i{width:3px;border-radius:1px;background:rgba(138,146,166,.35)}
+.wifi-bars i.on{background:var(--accent)}
+.wifi-bars .b0{height:4px}.wifi-bars .b1{height:7px}.wifi-bars .b2{height:10px}.wifi-bars .b3{height:13px}
+.wifi-list .row,.bk-list .row{padding:7px 4px;border-bottom:1px solid var(--border)}
+.wifi-row.cur{background:rgba(157,134,255,.08)}
+.on-pill{font-size:11px;padding:0 7px;border-radius:999px;background:rgba(63,185,80,.16);color:var(--good)}
+.wifi-join{margin:6px 0 10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--input)}
+.bk-list summary{cursor:pointer;padding:8px 0;color:var(--text);font-weight:600}
+
+/* sign-in card */
+.gate{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:var(--bg)}
+.kg-box{max-width:440px;width:100%;text-align:center;padding:24px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--border)}
+.kg-logo{width:56px;height:56px;margin-bottom:10px}
+.kg-box h3{font-size:17px;margin:0 0 8px}
+.kg-box p{color:var(--muted);line-height:1.55;font-size:13px;margin:0}
+.kg-box code{color:var(--text);overflow-wrap:anywhere}
+.kg-row{display:flex;gap:8px;margin-top:16px}
+.kg-row input{flex:1;padding:8px 10px}
+.kg-alt{margin-top:14px!important}
+.key-bad{color:#ff7b72!important;margin-top:10px!important}
+
+/* messages */
+.toast{position:fixed;left:50%;top:52px;transform:translateX(-50%) translateY(-12px);color:#fff;padding:9px 16px;border-radius:8px;font-size:12.5px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:calc(100vw - 24px);text-align:center;background:rgba(20,20,28,.94);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.bad{background:rgba(120,24,30,.95)}
+
+/* the phone remote: the TV screen part of BK Audio Player's remote */
+.phone .layout{grid-template-columns:1fr;max-width:560px}
+.phone .tv-panel{position:static}
+.phone .full-only,.full-page .phone-only{display:none!important}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.tv-panel{position:static}}
+@media(max-width:420px){.phone .brand-text{display:none}.dlg-body{padding:6px 10px 14px}}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <header class="toolbar">
+    <div class="brand"><img src="/icon.svg" alt="" class="logo"><span class="brand-text">BK Pi Slideshow</span><span class="tb-name" id="tbName" hidden></span></div>
+    <span id="conn" class="conn phone-only" title="Connected"></span>
+    <a id="openFull" class="icon-btn phone-only" href="/" title="Open the full page (as on a computer)" aria-label="Open the full page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></a>
+    <button id="openSettings" class="icon-btn full-only" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m9.3 3 .6-1h4.2l.6 2.4 1.5.9 2.4-.6 2.1 3.6-1.7 1.8v1.8l1.7 1.8-2.1 3.6-2.4-.6-1.5.9-.6 2.4H9.9l-.6-2.4-1.5-.9-2.4.6-2.1-3.6L5 11.9v-1.8L3.3 8.3l2.1-3.6 2.4.6 1.5-.9z"/><circle cx="12" cy="11" r="3"/></svg></button>
+  </header>
+  <!-- no internet time: the Pi does not know today's date — set its clock from this phone or computer -->
+  <div id="clockBanner" class="banner" hidden>
+    <div><b>The Pi doesn’t know today’s date</b> (no internet time). This device: <b id="clockNow"></b></div>
+    <div class="banner-btns"><button id="clockSet" class="primary small">Set the Pi’s clock to this</button><button id="clockLater" class="small">Later</button></div>
+  </div>
+  <!-- the picture or music player stopped or could not start: the Pi reports it here instead of only in its log -->
+  <div id="problemBanner" class="banner" role="status" hidden>
+    <div><b>The TV player has a problem</b><div id="problemText"></div></div>
+  </div>
+  <div id="defaultPassword" class="banner full-only" hidden>
+    <div><b>This player still uses the default password</b>, so anyone on the network can control it.</div>
+    <div class="banner-btns"><button id="changeDefault" class="primary small">Change password</button></div>
+  </div>
+
+  <main class="layout">
+    <section class="panel tv-panel" aria-label="Now on the TV">
+      <div class="panel-hdr"><span>TV screen</span></div>
+      <div class="panel-body">
+        <div class="frame" id="preview"><span>Waiting for playback</span></div>
+        <div class="muted np-label">Now on the TV</div>
+        <div class="np-title" id="headline">The slideshow</div>
+        <div class="muted" id="count"></div>
+        <div class="chips" id="modes"><button class="chip" data-mode="slides">Slideshow</button><button class="chip" data-mode="previous">‹ Previous</button><button class="chip" data-mode="pause" id="pause" disabled>Pause</button><button class="chip" data-mode="next">Next ›</button></div>
+        <div class="np-line"><button class="chip" id="mute">🔊 Sound on</button><span class="muted" id="sound"></span></div>
+        <div class="muted np-line" id="track"></div>
+        <button id="upcoming" class="upcoming" hidden></button>
+        <p class="hint">A choice here lasts until midnight, then the slideshow plays again.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Pictures">
+      <div class="panel-hdr"><span id="libraryLabel">Pictures</span><span class="grow"></span>
+        <button class="text-btn full-only" id="pickNas" aria-describedby="nasHelp">Update from NAS…</button>
+        <button class="text-btn full-only" id="pickImages">+ Add pictures</button>
+        <input hidden multiple type="file" id="images" accept=".jpg,.jpeg,.png">
+        <input hidden type="file" id="nasFile" accept=".jpg,.jpeg,.png,.mp3,.m4a,.ogg,.flac,.wav">
+      </div>
+      <div class="muted lib-note phone-only">Tap a picture to show it on the TV now.</div>
+      <div id="library" class="list"></div>
+      <div class="lib-note full-only"><div class="muted" id="orderSummary"></div>
+        <div class="muted">JPG or PNG. A picture with the same name replaces its previous copy. Sized for the TV (1920 × 1080) they upload and change faster.</div>
+        <div class="muted" id="nasHelp">Update from NAS: choose a picture or track on a NAS share in this device’s file picker. A matching name is replaced, a new name is added.</div></div>
+    </section>
+  </main>
+</div>
+
+<div id="settingsModal" class="modal" hidden>
+ <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="dlg-hdr"><span id="settingsTitle">Settings</span><button class="icon-btn" id="closeSettings" aria-label="Close settings">✕</button></div>
+  <div class="dlg-body">
+
+   <div class="set-sec" id="secScreen"><button class="set-sec-head" type="button"><span>Screen (HDMI)<small id="screenSummary"></small></span></button>
+    <div class="set-sec-body">
+     <label class="set-row">HDMI port <select id="port"></select></label>
+     <label class="set-row">Picture size <select id="fit"><option value="fit">Fit · show the whole picture</option><option value="fill">Fill · crop the edges</option><option value="stretch">Stretch to the screen</option></select></label>
+     <div class="set-row">Screen <span class="seg"><button id="horizontal" type="button">Horizontal</button><button id="vertical" type="button">Vertical</button></span></div>
+     <div class="set-row">Way up <span class="seg"><button id="wayA" type="button"></button><button id="wayB" type="button"></button></span></div>
+     <h4>Sound — the slideshow’s background music</h4>
+     <label class="set-row">Sound card <select id="audio"></select></label>
+     <label class="set-row">Volume <input type="range" min="0" max="100" id="volume"><output id="volOut"></output></label>
+     <div class="set-row"><button id="panelMute" type="button">Mute</button></div>
+    </div></div>
+
+   <div class="set-sec" id="secPlayback"><button class="set-sec-head" type="button"><span>Slideshow playback</span></button>
+    <div class="set-sec-body">
+     <label class="set-row">Change the picture every <select id="seconds"></select></label>
+     <form class="set-row" hidden id="custom"><label><input id="customSeconds" type="number" min="1" max="3600" required> seconds</label><button class="primary">Save</button></form>
+     <div class="set-row">Order <span class="seg"><button id="byName" type="button">By name</button><button id="shuffle" type="button">Shuffle</button></span></div>
+     <div class="set-note">A changed collection plays from its first picture within about five seconds.</div>
+    </div></div>
+
+   <div class="set-sec" id="secMusic"><button class="set-sec-head" type="button"><span>Background music</span></button>
+    <div class="set-sec-body">
+     <label class="set-row">Track <select id="music"></select></label>
+     <div class="set-row"><button id="pickMusic" type="button">Add music…</button><input id="tracks" hidden type="file" multiple accept=".mp3,.m4a,.ogg,.flac,.wav"></div>
+     <div id="musicList" class="bk-list"></div>
+     <div class="set-note">The track repeats while the slideshow plays. It stops for a chosen or scheduled picture.</div>
+    </div></div>
+
+   <div class="set-sec" id="secSchedule"><button class="set-sec-head" type="button"><span>Picture scheduler</span></button>
+    <div class="set-sec-body">
+     <form id="scheduleForm">
+      <label class="set-row">Picture <select id="slotPic" required></select></label>
+      <h4>Times</h4>
+      <div id="draftTimes" class="draft"></div>
+      <div class="set-row"><input id="slotStart" aria-label="Start time" type="time" value="07:00" step="60">
+       <label>until <input id="slotEnd" aria-label="Optional end time" type="time" step="60"></label><button type="button" id="addTime">Add this time</button></div>
+      <div class="set-note" id="timeZone"></div>
+      <h4>Play on</h4>
+      <div class="set-row"><span class="seg" id="repeatModes"><button type="button" data-repeat="daily">Every day</button><button type="button" data-repeat="today">Today only</button><button type="button" data-repeat="date">A date</button><button type="button" data-repeat="days">Selected days</button></span></div>
+      <label class="set-row" id="dateRow" hidden>Date <input type="date" id="slotDate"></label>
+      <div class="set-row" id="weekdayRow" hidden></div>
+      <label class="set-row">After the end time <select id="slotAfter"><option value="slides">Resume slideshow</option><option value="hold">Keep this picture until midnight</option></select></label>
+      <div class="set-row"><button id="addSlot" class="primary">Schedule picture</button></div>
+     </form>
+     <h4>Scheduled pictures</h4>
+     <div id="slotList" aria-live="polite"></div>
+    </div></div>
+
+   <div class="set-sec" id="secRemote"><button class="set-sec-head" type="button"><span>Phone, tablet and Companion</span></button>
+    <div class="set-sec-body">
+     <div class="set-row" id="keyView">Remote key: <b id="remoteKey" class="rkey"></b><button id="ownKey" type="button" class="small">Type my own key</button><button id="randomKey" type="button" class="small">New random key</button></div>
+     <form class="set-row" id="keyForm" hidden>Remote key: <input id="keyInput" type="text" maxlength="20" required autocomplete="off" spellcheck="false"><button class="primary">Save</button><button type="button" id="cancelKey">Cancel</button></form>
+     <div class="set-note">The remote key opens the phone remote: it changes the picture, pauses and mutes. Settings and uploads need the player password. A new key stops the old links and QR codes.</div>
+     <h4>Phone / tablet on the same network</h4>
+     <div class="rq-card" id="qrCard" hidden><button class="qr-image" id="zoomQr" type="button" aria-label="Resize QR code"><img id="networkQr" width="128" height="128" alt="QR code of the selected link"></button>
+      <div class="rq-side"><span class="muted">Scan with the phone’s camera</span><span class="seg"><button id="targetPhone" type="button">Phone remote</button><button id="targetPage" type="button">Full page</button></span>
+       <a id="remoteUrl" class="rq-url"></a><label class="set-row">Network <select id="networkChoice"></select></label>
+       <div class="set-row"><button id="copyLink" type="button" class="small">Copy link</button><button id="qrSize" type="button" class="small">Bigger QR</button></div></div></div>
+     <div class="rq-links" id="otherLinks" hidden>
+      <div class="rq-link"><b>Phone remote (with the key)</b><a id="phoneLink"></a></div>
+      <div class="rq-link"><b>Full page (asks for the player password)</b><a id="pageLink"></a></div>
+      <div class="rq-link"><b>Companion (Generic HTTP)</b><code id="companionLink"></code><div class="muted">Use next, prev or playpause.</div></div>
+     </div>
+     <div class="set-note" id="remoteStatus" role="status"></div>
+    </div></div>
+
+   <div class="set-sec" id="secNetwork"><button class="set-sec-head" type="button"><span>Network (the Pi’s address)</span></button>
+    <div class="set-sec-body">
+     <div class="set-note">How the Pi gets its address on the network. <b>Automatic (DHCP)</b>: the router gives it, and it can change. <b>Fixed address (static)</b>: it always stays the same, so links, phones and Companion buttons keep working. (Reserving the address in the router does the same.)</div>
+     <div id="netBox" class="net-box"><div class="muted">Reading the network…</div></div>
+     <h5>Wi-Fi</h5>
+     <div id="wifiBox" class="wifi-box"><div class="muted">Reading Wi-Fi…</div></div>
+    </div></div>
+
+   <div class="set-sec" id="secPi"><button class="set-sec-head" type="button"><span>This Pi<small>Name, clock, player password, restart</small></span></button>
+    <div class="set-sec-body">
+     <dl id="piFacts" class="facts"></dl>
+     <form id="piNameForm" class="set-row"><label class="set-row" style="margin:0;flex:1">Name <input required maxlength="40" id="piName" type="text"></label><button class="primary">Save name</button></form>
+     <div class="set-note">Shown beside “BK Pi Slideshow” at the top, in the browser tab and on the phone remote, to tell players apart.</div>
+     <div class="set-row"><button id="refreshPi" type="button">Refresh</button><button data-device="time-sync" type="button">Sync time now</button><button id="clockSetPi" type="button">Set the clock to this device</button></div>
+     <h4 id="passwordHead">Player password</h4>
+     <form id="passwordForm">
+      <input type="text" autocomplete="username" value="image" hidden>
+      <label class="set-row">Current password <input id="currentPass" type="password" autocomplete="current-password" required></label>
+      <label class="set-row">New password <input id="newPass" type="password" autocomplete="new-password" required></label>
+      <label class="set-row">Confirm new password <input id="confirmPass" type="password" autocomplete="new-password" required></label>
+      <div class="set-row"><button class="primary">Change password</button></div>
+      <div class="set-note">Changing it signs out every other browser and makes a new remote key, so old links and QR codes stop working.</div>
+     </form>
+     <div class="set-row"><button id="signOut" type="button">Sign out of this browser</button></div>
+     <h4>Restart and shut down</h4>
+     <div class="set-row"><button data-device="player-restart" type="button">Restart player</button><button data-device="pi-reboot" type="button">Reboot Pi</button><button data-device="pi-shutdown" type="button" class="danger">Shut down Pi</button></div>
+    </div></div>
+
+  </div>
+ </div>
+</div>
+
+<div id="confirmModal" class="modal" hidden><div class="dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmMsg">
+ <div class="dlg-body"><div class="confirm-msg" id="confirmMsg"></div><div class="set-note" id="confirmDetail"></div>
+  <div class="set-row end"><button id="confirmCancel" type="button">Cancel</button><button id="confirmOk" type="button" class="primary">OK</button></div></div></div></div>
+
+<div id="gate" class="gate" hidden><div class="kg-box">
+ <img src="/icon.svg" alt="" class="kg-logo"><h3 id="gateTitle"></h3><p id="gateText"></p>
+ <form class="kg-row" id="gateForm"><input type="text" autocomplete="username" value="image" hidden id="gateUser"><input id="gateInput" required spellcheck="false" autocapitalize="off"><button class="primary" id="gateGo">Open</button></form>
+ <p class="key-bad" id="gateBad" hidden></p><p class="kg-alt" id="gateAlt"></p></div></div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+const el = id => document.getElementById(id);
+const isPhone = location.pathname === '/phone/';
+document.body.classList.add(isPhone ? 'phone' : 'full-page');
+const LOCKED = 'Too many wrong passwords or keys from this device. Try again in 15 minutes.';
+const ICON = {
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------- messages ----------------
+let toastTimer;
+function toast(message, bad=false){
+  const t=el('toast'); t.textContent=message; t.classList.toggle('bad',bad); t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), bad?6000:3000);
+}
+function confirmBox({message, detail='', ok='OK', danger=false}){
+  return new Promise(resolve=>{
+    el('confirmMsg').textContent=message; el('confirmDetail').textContent=detail; el('confirmDetail').hidden=!detail;
+    const yes=el('confirmOk'); yes.textContent=ok; yes.className=danger?'danger':'primary';
+    el('confirmModal').hidden=false; yes.focus();
+    const key=e=>{if(e.key==='Escape'){e.stopPropagation();done(false)}};
+    const done=v=>{el('confirmModal').hidden=true;document.removeEventListener('keydown',key,true);resolve(v)};
+    document.addEventListener('keydown',key,true);
+    yes.onclick=()=>done(true); el('confirmCancel').onclick=()=>done(false);
+  });
+}
+
+// ---------------- the Pi ----------------
+async function api(path, method='GET', body){
+  const res=await fetch(path,{method,headers:method==='GET'?{}:{'X-Slideshow':'1'},body});
+  let result={}; try{result=await res.json()}catch{}
+  if(res.status===401){showGate();throw Error('Sign in first.')}
+  if(!res.ok) throw Error(result.error || 'Request failed ('+res.status+')');
+  return result;
+}
+const post = (path, data) => api(path,'POST',data===undefined?undefined:JSON.stringify(data));
+const helper = (action, args=[]) => post('/network/action',{action,args});
+
+// ---------------- signing in: the password (full page) or the remote key (phone) ----------------
+function showGate(message=''){
+  const remoteHere = !isPhone && state && state.role==='remote';
+  el('gateTitle').textContent = isPhone ? 'Type the remote key' : 'Sign in to BK Pi Slideshow';
+  el('gateText').innerHTML = isPhone
+    ? 'The link has no remote key, or the key was changed. Type the key, or scan the QR code in the full page (Settings › Phone, tablet and Companion).'
+    : (remoteHere ? 'This browser has the remote key, which opens the phone remote. The full page needs the player password.'
+                  : 'Type the player password. On the Pi, read it with <code>sudo cat /var/lib/pi-zero-slideshow/admin-password</code>.');
+  const input=el('gateInput');
+  input.type = isPhone ? 'text' : 'password';
+  input.placeholder = isPhone ? 'Remote key' : 'Player password';
+  input.maxLength = isPhone ? 20 : 128;
+  input.autocomplete = isPhone ? 'off' : 'current-password';
+  el('gateUser').disabled = isPhone;
+  el('gateGo').textContent = isPhone ? 'Open' : 'Sign in';
+  el('gateAlt').innerHTML = isPhone ? '<a href="/">Open the full page (player password)</a>' : '<a href="/phone/">Open the phone remote (remote key)</a>';
+  el('gateBad').textContent=message; el('gateBad').hidden=!message;
+  el('gate').hidden=false; el('app').hidden=true; el('settingsModal').hidden=true;
+  setTimeout(()=>input.focus(),30);
+}
+el('gateForm').onsubmit=async e=>{
+  e.preventDefault();
+  const value=el('gateInput').value.trim(); if(!value)return;
+  try{
+    await post(isPhone?'/remote-login':'/login', isPhone?{key:value}:{password:value});
+    el('gateInput').value=''; el('gate').hidden=true; await start();
+  }catch(error){el('gateBad').textContent=error.message;el('gateBad').hidden=false;el('gateInput').select()}
+};
+
+// ---------------- settings: one section open at a time ----------------
+const sections=[...document.querySelectorAll('.set-sec')];
+for(const sec of sections){
+  const head=sec.querySelector('.set-sec-head');
+  head.insertAdjacentHTML('beforeend','<span class="chev" aria-hidden="true">'+ICON.chev+'</span>');
+  head.setAttribute('aria-expanded','false');
+  head.onclick=()=>openSection(sec.id, !sec.classList.contains('open'));
+}
+const openLoaders={secRemote:()=>refreshRemote(),secNetwork:()=>{loadNet();loadWifi()},secPi:()=>refreshPi(),secSchedule:()=>refreshAgenda()};
+function openSection(id, open=true){
+  for(const sec of sections){
+    const on=sec.id===id && open;
+    sec.classList.toggle('open',on); sec.querySelector('.set-sec-head').setAttribute('aria-expanded',String(on));
+  }
+  if(open && openLoaders[id]) openLoaders[id]();
+}
+function openSettings(id,scrollTo=id){
+  el('settingsModal').hidden=false;
+  if(id){openSection(id);setTimeout(()=>el(scrollTo).scrollIntoView({block:'start'}),30)}
+  else el('closeSettings').focus();
+}
+const settingsOpen=()=>!el('settingsModal').hidden;
+const sectionOpen=id=>settingsOpen() && el(id).classList.contains('open');
+el('openSettings').onclick=()=>openSettings();
+el('closeSettings').onclick=()=>{el('settingsModal').hidden=true};
+el('settingsModal').onclick=e=>{if(e.target===el('settingsModal'))el('settingsModal').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settingsOpen()&&el('confirmModal').hidden)el('settingsModal').hidden=true});
+
+// ---------------- state ----------------
+const modes={slides:'The slideshow',selected:'Chosen picture',scheduled:'Scheduled picture'};
+const durations=[1,3,5,10,15,30,60,120,300,600];
+const duration=n=>n%60?n+' second'+(n===1?'':'s'):n/60+' minute'+(n===60?'':'s');
+let state=null, busy=false, previewKey='', piOffset=0;
+const pictureUrl=name=>'/picture/'+encodeURIComponent(name)+'?size=thumb&v='+encodeURIComponent(state?.versions?.[name]||'');
+function pressed(button,active){button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active))}
+async function load(){
+  state=await api('/state');
+  if(!isPhone && state.role!=='admin'){showGate();return false}
+  piOffset=state.time*1000-Date.now();
+  render(); clockCheck(); netKeepCheck();
+  await now();
+  return true;
+}
+async function run(action){
+  if(busy||!state)return; busy=true;
+  try{await action();await load()}
+  catch(e){toast(e.message,true);try{await load()}catch{}}
+  finally{busy=false}
+}
+function setConn(ok){el('conn').classList.toggle('off',!ok);el('conn').title=ok?'Connected':'Connection lost — trying again…'}
+
+// ---------------- render ----------------
+function render(){
+  const {settings:s,images,screen}=state;
+  el('tbName').textContent=state.name||''; el('tbName').hidden=!state.name;
+  document.title=(state.name?state.name+' — ':'')+'BK Pi Slideshow'+(isPhone?' remote':'');
+  el('defaultPassword').hidden=!state.default_password;
+  renderSchedule();
+  const vertical=screen.rotation%180!==0;
+  el('screenSummary').textContent=[vertical?'Vertical':'Horizontal',screen.fit,'HDMI: '+(screen.port==='auto'?'automatic':screen.port),screen.muted||screen.audio==='off'?'muted':'sound '+screen.volume+'%'].join(' · ');
+  el('port').replaceChildren(...state.ports.map(p=>new Option(p==='auto'?'Automatic':p,p)));
+  el('audio').replaceChildren(...Object.entries(state.outputs).map(([id,label])=>new Option(label,id)));
+  for(const key of ['port','audio','fit','volume'])el(key).value=screen[key];
+  pressed(el('horizontal'),!vertical);pressed(el('vertical'),vertical);
+  el('wayA').textContent=vertical?'Top on the right':'Normal';
+  el('wayB').textContent=vertical?'Top on the left':'Upside down';
+  pressed(el('wayA'),screen.rotation<180);pressed(el('wayB'),screen.rotation>=180);
+  el('volume').disabled=el('panelMute').disabled=el('mute').disabled=screen.audio==='off';
+  el('panelMute').textContent=screen.muted?'Unmute':'Mute';
+  el('volOut').value=screen.volume+'%';
+  el('preview').style.aspectRatio=vertical?'9/16':'16/9';
+  el('preview').style.maxWidth=vertical?'180px':'';
+  el('preview').style.setProperty('--sizing',({fit:'contain',fill:'cover',stretch:'fill'})[screen.fit]);
+  el('music').replaceChildren(new Option('Off',''),...state.music.map(n=>new Option(n,n)));
+  el('music').value=s.music;
+  el('musicList').replaceChildren(...state.music.map(name=>{
+    const row=document.createElement('div');row.className='row';
+    const text=document.createElement('div');text.className='t';
+    const label=document.createElement('div');label.className='name';label.title=name;label.textContent=name;
+    text.append(label);
+    const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='Delete';
+    del.setAttribute('aria-label','Delete '+name);
+    del.onclick=async()=>{
+      const chosen=state.settings.music===name;
+      if(await confirmBox({message:'Delete '+name+' from the Pi?',detail:chosen?'This is the chosen track, so the music stops.':'The music file is removed from the Pi’s card.',ok:'Delete',danger:true}))
+        run(()=>post('/delete-music/'+encodeURIComponent(name)));
+    };
+    row.append(text,del);return row;
+  }));
+  el('seconds').replaceChildren(...[...new Set([...durations,s.seconds])].sort((a,b)=>a-b).map(n=>new Option(duration(n),n)),new Option('Custom seconds…','custom'));
+  el('seconds').value=s.seconds;el('customSeconds').value=s.seconds;el('custom').hidden=true;
+  el('track').textContent=s.music?'♪ '+s.music+' · repeats':'';
+  el('mute').textContent=screen.audio==='off'?'Sound off':screen.muted?'🔇 Muted':'🔊 Sound on';
+  pressed(el('mute'),!screen.muted&&screen.audio!=='off');
+  el('sound').textContent=screen.audio==='off'?'':'Volume '+screen.volume+'%';
+  const hidden=new Set(state.hidden);
+  state.included=images.filter(name=>!hidden.has(name)).length;
+  el('count').textContent=state.included+' pictures, '+duration(s.seconds)+' each';
+  el('orderSummary').textContent=state.included+' in the slideshow · '+(s.shuffle?'shuffled':'in filename order');
+  pressed(el('byName'),!s.shuffle);pressed(el('shuffle'),s.shuffle);
+  el('libraryLabel').textContent='Pictures ('+images.length+')';
+  if(isPhone)renderGrid(hidden);else renderList(hidden);
+  showMode(state.mode);
+}
+function renderList(hidden){
+  const images=state.images;
+  const rows=images.map((name,i)=>{
+    const isHidden=hidden.has(name);
+    const row=document.createElement('div');row.className='row'+(isHidden?' excluded':'');
+    const img=new Image();img.className='thumb';img.alt='';img.loading='lazy';img.src=pictureUrl(name);
+    const text=document.createElement('div');text.className='t';
+    const label=document.createElement('div');label.className='name';label.title=name;label.textContent=name;
+    const sub=document.createElement('div');sub.className='sub';sub.textContent=isHidden?'Hidden from the slideshow':(i+1)+' of '+images.length;
+    text.append(label,sub);
+    const btn=(text,aria,onclick,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-label',aria);b.onclick=onclick;if(cls)b.className=cls;return b};
+    const buttons=document.createElement('div');buttons.className='row-btns';
+    buttons.append(
+      btn('Show now','Show '+name+' now',()=>run(()=>post('/show-picture/'+encodeURIComponent(name)))),
+      btn('Schedule','Schedule '+name,()=>{openSettings('secSchedule');el('slotPic').value=name;el('slotStart').focus({preventScroll:true})}),
+      btn(isHidden?'Unhide':'Hide',(isHidden?'Include ':'Hide ')+name+(isHidden?' in the slideshow':' from the slideshow'),()=>run(()=>post('/visibility/'+encodeURIComponent(name),!isHidden))),
+      btn('Delete','Delete '+name,async()=>{if(await confirmBox({message:'Delete '+name+' from the Pi?',detail:'The picture is removed from the Pi’s card.',ok:'Delete',danger:true}))run(()=>post('/delete/'+encodeURIComponent(name)))},'danger'));
+    row.append(img,text,buttons);return row;
+  });
+  if(!rows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No pictures yet. Add pictures to start playback.';rows.push(empty)}
+  el('library').replaceChildren(...rows);
+}
+let nowPicture='';
+function renderGrid(hidden){
+  const grid=document.createElement('div');grid.className='tv-grid';
+  for(const name of state.images){
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Show '+name+' now');b.title=name;
+    if(name===nowPicture)b.classList.add('now');
+    const img=new Image();img.alt='';img.loading='lazy';img.src=pictureUrl(name);
+    const label=document.createElement('span');label.textContent=(hidden.has(name)?'(hidden) ':'')+name;
+    b.append(img,label);b.onclick=()=>run(async()=>{await post('/show-picture/'+encodeURIComponent(name));toast('On the TV now: '+name)});
+    grid.append(b);
+  }
+  if(!state.images.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No pictures yet.';el('library').replaceChildren(empty);return}
+  el('library').replaceChildren(grid);
+}
+function showMode(mode,paused=false,ready=false){
+  el('pause').dataset.mode=paused?'play':'pause';
+  el('pause').textContent=paused?'▶ Play':'Pause';
+  el('headline').textContent=modes[mode]||mode;
+  for(const button of el('modes').children){
+    pressed(button,button.dataset.mode===mode);
+    button.disabled=(['pause','play'].includes(button.dataset.mode)&&(mode!=='slides'||!ready))||(['previous','next'].includes(button.dataset.mode)&&(mode!=='slides'||state.included<2));
+  }
+}
+function showProblems(list){
+  el('problemBanner').hidden=!list.length;
+  el('problemText').replaceChildren(...list.map(text=>{const line=document.createElement('div');line.textContent=text;return line}));
+}
+async function now(){
+  if(!state||document.hidden)return;
+  const n=await api('/now');
+  setConn(true);
+  showProblems(n.problems||[]);
+  if(n.clock_trusted!==undefined)state.clock_trusted=n.clock_trusted;
+  piOffset=n.time*1000-Date.now(); clockCheck();
+  el('upcoming').hidden=!n.upcoming;
+  if(n.upcoming)el('upcoming').textContent=(n.clock_trusted===false?'On hold until the Pi’s clock is set: ':n.upcoming.active?'Scheduled now: ':'Next scheduled: ')+n.upcoming.picture+' · '+n.upcoming.when;
+  showMode(n.mode,n.paused,Boolean(n.picture));
+  const key=[n.mode,n.picture,state.included,state.versions?.[n.picture]].join('/');
+  if(key===previewKey)return; previewKey=key;
+  if(isPhone&&nowPicture!==n.picture){nowPicture=n.picture;renderGrid(new Set(state.hidden))}
+  const frame=el('preview');frame.replaceChildren();
+  if(n.picture){const img=new Image();img.alt=n.picture;img.src=pictureUrl(n.picture);frame.append(img)}
+  else{const hint=document.createElement('span');hint.textContent=state.images.length&&!state.included?'All pictures are hidden':'Waiting for playback';frame.append(hint)}
+}
+
+// ---------------- the TV and the slideshow ----------------
+const setting=change=>run(()=>post('/settings',{...state.settings,...change}));
+const screenSetting=change=>run(()=>post('/screen',change));
+for(const key of ['port','audio','volume','fit'])el(key).onchange=e=>screenSetting({[key]:key==='volume'?Number(e.target.value):e.target.value});
+el('volume').oninput=e=>el('volOut').value=e.target.value+'%';
+el('horizontal').onclick=()=>screenSetting({rotation:0});
+el('vertical').onclick=()=>screenSetting({rotation:90});
+el('wayA').onclick=()=>screenSetting({rotation:state.screen.rotation%180?90:0});
+el('wayB').onclick=()=>screenSetting({rotation:state.screen.rotation%180?270:180});
+el('panelMute').onclick=el('mute').onclick=()=>screenSetting({muted:!state.screen.muted});
+el('music').onchange=e=>setting({music:e.target.value});
+el('seconds').onchange=e=>{if(e.target.value==='custom'){el('custom').hidden=false;el('customSeconds').focus()}else setting({seconds:Number(e.target.value)})};
+el('custom').onsubmit=e=>{e.preventDefault();setting({seconds:Number(el('customSeconds').value)})};
+el('byName').onclick=()=>setting({shuffle:false});el('shuffle').onclick=()=>setting({shuffle:true});
+el('modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)run(()=>post('/show/'+b.dataset.mode))};
+el('upcoming').onclick=()=>{if(!isPhone)openSettings('secSchedule')};
+el('changeDefault').onclick=()=>{openSettings('secPi','passwordHead');el('currentPass').focus()};
+
+const UPLOAD_LIMIT_MB={images:32,music:128};   // the same limits as the Pi, so a file that is too big is never sent
+async function uploadSelection(input,kind){
+  const picker=el(input),files=Array.from(picker.files);picker.value='';
+  if(!files.length)return;
+  await run(async()=>{
+    const refused=[];let sent=0;
+    for(const [i,file] of files.entries()){
+      let collection=kind;
+      if(kind==='nas'){
+        if(/\.(jpg|jpeg|png)$/i.test(file.name))collection='images';
+        else if(/\.(mp3|m4a|ogg|flac|wav)$/i.test(file.name))collection='music';
+        else throw Error('Choose a supported picture or music file.');
+      }
+      const limit=UPLOAD_LIMIT_MB[collection];
+      if(!file.size||file.size>limit*1048576){refused.push(file.name+(file.size?' (over '+limit+' MB)':' (empty)'));continue}
+      toast('Uploading '+file.name+(files.length>1?' ('+(i+1)+' of '+files.length+')':'')+'…');
+      await api('/upload/'+collection+'/'+encodeURIComponent(file.name),'POST',file);sent++;
+    }
+    if(refused.length)throw Error((sent?sent+' uploaded. ':'')+'Not uploaded: '+refused.join(', ')+'.');
+    toast(kind==='nas'?'Saved from the NAS: '+files[0].name:files.length>1?files.length+' files uploaded.':'Uploaded: '+files[0].name);
+  });
+}
+for(const [button,input,kind] of [['pickImages','images','images'],['pickMusic','tracks','music'],['pickNas','nasFile','nas']]){
+  el(button).onclick=()=>{if(state&&!busy)el(input).click()};
+  el(input).onchange=()=>uploadSelection(input,kind);
+}
+
+// ---------------- the Pi's clock (no internet time) ----------------
+const clockFmt=new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function clockCheck(){
+  // the Pi has no internet time and its clock is more than 2 minutes off this device's, or nothing says it is right
+  const off=state&&state.clock_synced===false&&(Math.abs(piOffset)>120000||state.clock_trusted===false);
+  const show=off&&!sessionStorage.getItem('bk-clock-later');
+  el('clockBanner').hidden=!show;
+  if(show)el('clockNow').textContent=clockFmt.format(new Date());
+}
+async function setClock(){
+  try{await post('/clock',Math.round(Date.now()/1000));sessionStorage.removeItem('bk-clock-later');toast('The Pi’s clock is set: '+clockFmt.format(new Date()));await load();if(sectionOpen('secPi'))refreshPi()}
+  catch(e){toast(e.message,true)}
+}
+el('clockSet').onclick=setClock;
+el('clockSetPi').onclick=async()=>{if(await confirmBox({message:'Set the Pi’s clock to this device’s time?',detail:clockFmt.format(new Date())+'. Internet time takes over again when the Pi has internet.',ok:'Set the clock'}))setClock()};
+el('clockLater').onclick=()=>{sessionStorage.setItem('bk-clock-later','1');el('clockBanner').hidden=true};
+
+// ---------------- password ----------------
+el('passwordForm').onsubmit=e=>{
+  e.preventDefault();
+  if(el('newPass').value!==el('confirmPass').value){toast('The new passwords do not match.',true);return}
+  run(async()=>{
+    await post('/password',{current:el('currentPass').value,password:el('newPass').value});
+    el('passwordForm').reset();if(sectionOpen('secRemote'))await refreshRemote();
+    toast('Password changed. Other browsers sign in again; phones need the new QR code.');
+  });
+};
+el('signOut').onclick=async()=>{
+  if(!await confirmBox({message:'Sign out of this browser?',detail:'The page then asks for the player password again.',ok:'Sign out'}))return;
+  try{await post('/logout')}catch{} location.reload();
+};
+
+// ---------------- picture scheduler ----------------
+const weekdayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let draftTimes=[],repeat='daily',days=new Set(),agendaKey='';
+function renderDraft(){
+  const chips=draftTimes.map(pair=>{
+    const button=document.createElement('button');button.type='button';button.className='chip';
+    button.textContent=pair.start+(pair.until?' – '+pair.until:'')+' ✕';
+    button.setAttribute('aria-label','Remove '+pair.start);
+    button.onclick=()=>{draftTimes=draftTimes.filter(t=>t!==pair);renderDraft()};return button;
+  });
+  el('draftTimes').replaceChildren(...chips);
+  if(!chips.length)el('draftTimes').textContent='No time yet — choose one below and press “Add this time”.';
+  for(const button of el('repeatModes').children)pressed(button,button.dataset.repeat===repeat);
+  el('dateRow').hidden=repeat!=='date';el('slotDate').required=repeat==='date';
+  el('weekdayRow').hidden=repeat!=='days';
+  const seg=document.createElement('span');seg.className='seg';
+  seg.append(...weekdayNames.map((name,i)=>{
+    const button=document.createElement('button');button.type='button';button.textContent=name;pressed(button,days.has(i));
+    button.onclick=()=>{if(days.has(i))days.delete(i);else days.add(i);renderDraft()};return button;
+  }));
+  el('weekdayRow').replaceChildren(seg);
+}
+el('repeatModes').onclick=e=>{const b=e.target.closest('[data-repeat]');if(b){repeat=b.dataset.repeat;renderDraft()}};
+el('addTime').onclick=()=>{
+  const start=el('slotStart').value,until=el('slotEnd').value;
+  if(!start||until===start){toast('Choose a start time and a different end time.',true);return}
+  draftTimes=draftTimes.filter(t=>t.start!==start);
+  draftTimes.push({start,until});draftTimes.sort((a,b)=>a.start.localeCompare(b.start));
+  el('slotEnd').value='';renderDraft();
+};
+el('scheduleForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!draftTimes.length){toast('Add a time first.',true);return}
+  run(async()=>{await post('/schedule',{picture:el('slotPic').value,times:draftTimes,repeat,days:[...days],date:el('slotDate').value,after:el('slotAfter').value});
+    draftTimes=[];renderDraft();toast('Picture scheduled.')});
+};
+function renderAgenda(items,nowSeconds){
+  const key=JSON.stringify(items.map(x=>[x.id,x.start,x.end,x.start<=nowSeconds&&nowSeconds<x.end]));
+  if(key===agendaKey)return;agendaKey=key;
+  const list=el('slotList');list.replaceChildren();
+  if(!items.length){list.innerHTML='<div class="muted">No pictures scheduled.</div>';return}
+  for(const slot of items){
+    const row=document.createElement('div');row.className='slot';
+    const info=document.createElement('div'),title=document.createElement('b');title.textContent=slot.picture;info.append(title);
+    const line=text=>{const n=document.createElement('small');n.textContent=text;info.append(n)};
+    if(slot.times){
+      const pattern=slot.repeat==='daily'?'Every day':slot.repeat==='days'?slot.days.map(i=>weekdayNames[i]).join(', '):slot.date;
+      line(pattern+' · '+slot.times.map(t=>t.start+(t.until?' – '+t.until:' ('+slot.duration+' s)')).join(', '));
+    }
+    line((slot.start<=nowSeconds&&nowSeconds<slot.end?'Playing now':'Next')+' · '+slot.local_start+' → '+slot.local_end+' '+state.pi_zone);
+    line(slot.after==='slides'?'Then resume the slideshow':'Then keep the picture until midnight');
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='small';cancel.textContent='Cancel schedule';
+    cancel.onclick=()=>run(()=>post('/cancel-slot/'+slot.id));
+    row.append(info,cancel);list.append(row);
+  }
+}
+async function refreshAgenda(){
+  if(!state||document.hidden||!sectionOpen('secSchedule'))return;
+  try{const data=await api('/agenda');renderAgenda(data.items,data.now)}catch(e){toast(e.message,true)}
+}
+setInterval(refreshAgenda,5000);
+function renderSchedule(){
+  const select=el('slotPic'),selected=select.value;
+  select.replaceChildren(...state.images.map(n=>new Option(n,n)));
+  if(state.images.includes(selected))select.value=selected;
+  el('addSlot').disabled=!state.images.length;
+  el('timeZone').textContent='Pi time ('+state.pi_zone+'). Until is optional. With no end time, the picture plays for the current slide interval ('+state.settings.seconds+' seconds when saved). An earlier end time means the next morning.'
+    +(state.clock_trusted===false?' ⚠ Scheduled pictures are on hold: the Pi does not know the time yet. Connect it to the internet, or set its clock from this device under This Pi. Your schedule is kept and starts when the clock is right.'
+      :state.clock_synced===false?' The Pi’s clock was set from a device or kept by a clock module, not from the internet. Internet time takes over when the Pi has internet.':'');
+  el('timeZone').classList.toggle('warn',state.clock_trusted===false);
+  renderDraft();renderAgenda(state.schedule,state.time);
+}
+
+// ---------------- phone, tablet and Companion ----------------
+let remoteLinks=[],remoteKey='',destination='phone';
+function chooseNetwork(){
+  const item=remoteLinks[el('networkChoice').selectedIndex];
+  el('qrCard').hidden=el('otherLinks').hidden=!item;
+  if(!item)return;
+  const suffix='?k='+encodeURIComponent(remoteKey),page=item.url,phone=item.url+'phone/'+suffix;
+  const setLink=(id,url)=>{el(id).href=url;el(id).textContent=url};
+  setLink('remoteUrl',destination==='phone'?phone:page);setLink('pageLink',page);setLink('phoneLink',phone);
+  el('companionLink').textContent=item.url+'api/next'+suffix;
+  pressed(el('targetPhone'),destination==='phone');pressed(el('targetPage'),destination==='page');
+  el('networkQr').src='/network/qr/'+encodeURIComponent(item.address)+'?view='+destination+'&v='+Date.now();
+  try{localStorage.setItem('bk-remote-network',item.address)}catch{}
+}
+async function refreshRemote(){
+  try{
+    const data=await api('/remote');remoteKey=data.key;remoteLinks=data.links;el('remoteKey').textContent=remoteKey;
+    let preferred=el('networkChoice').value||location.hostname;try{preferred=localStorage.getItem('bk-remote-network')||preferred}catch{}
+    el('networkChoice').replaceChildren(...remoteLinks.map(i=>new Option(i.address+':'+new URL(i.url).port+' · '+i.interface,i.address)));
+    if(remoteLinks.some(i=>i.address===preferred))el('networkChoice').value=preferred;
+    el('remoteStatus').textContent=remoteLinks.length?'':'No active network address.';
+    chooseNetwork();
+  }catch(e){el('remoteStatus').textContent=e.message}
+}
+el('targetPhone').onclick=()=>{destination='phone';chooseNetwork()};
+el('targetPage').onclick=()=>{destination='page';chooseNetwork()};
+el('networkChoice').onchange=chooseNetwork;
+el('networkQr').onerror=()=>{el('zoomQr').hidden=true;el('remoteStatus').textContent='QR unavailable. Use the link to open the player.'};
+el('networkQr').onload=()=>{el('zoomQr').hidden=false};
+el('zoomQr').onclick=el('qrSize').onclick=()=>{const qr=el('networkQr');qr.width=qr.width===128?256:128;el('qrSize').textContent=qr.width===128?'Bigger QR':'Smaller QR'};
+el('copyLink').onclick=async()=>{
+  const link=el('remoteUrl');
+  try{await navigator.clipboard.writeText(link.href)}
+  catch{const range=document.createRange();range.selectNodeContents(link);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+    if(!document.execCommand('copy')){toast('Link selected. Use Copy on your device.');return}}
+  toast('Link copied.');
+};
+function editKey(edit){el('keyForm').hidden=!edit;el('keyView').hidden=edit;if(edit){el('keyInput').value=remoteKey;el('keyInput').focus();el('keyInput').select()}}
+el('ownKey').onclick=()=>editKey(true);el('cancelKey').onclick=()=>editKey(false);
+async function changeKey(data){try{await post('/remote-key',data);editKey(false);await refreshRemote();toast('Remote key saved. Old links and QR codes no longer open the remote.')}catch(e){toast(e.message,true)}}
+el('keyForm').onsubmit=e=>{e.preventDefault();changeKey({key:el('keyInput').value.trim()})};
+el('randomKey').onclick=async()=>{if(await confirmBox({message:'Make a new random remote key?',detail:'Phones with the old link or QR code need the new one.',ok:'New key'}))changeKey({random:true})};
+
+// ---------------- network: the Pi's address — automatic (DHCP) or fixed (static), as in BK Audio Player ----------------
+// After Apply the Pi changes its address 3 s later; this page then opens at the new address, and that page
+// tells the Pi to keep it. If nobody reaches the new address, the Pi goes back by itself after 3 minutes.
+let NET=null,netSel='',netMode=null,netKeepTried=false,netFollowing=false;
+const NET_SIZES=[[24,'255.255.255.0 (/24) — most home and office networks'],[23,'255.255.254.0 (/23)'],[22,'255.255.252.0 (/22)'],[16,'255.255.0.0 (/16)'],[25,'255.255.255.128 (/25)'],[8,'255.0.0.0 (/8)']];
+async function loadNet(){try{NET=await api('/network');if(!netFollowing)renderNet()}catch(e){el('netBox').innerHTML='<div class="muted">'+esc(e.message)+'</div>'}}
+const netLabel=k=>(k.kind==='wifi'?'Wi-Fi “'+k.name.replace(/^netplan-wlan\d+-/,'')+'”':'Cable')+' ('+k.device+') — '+(k.now.address||'no address');
+function renderNet(){
+  const box=el('netBox');if(!box||!NET)return;
+  if(!NET.available){box.innerHTML='<div class="muted">'+esc(NET.why||'Not available here')+'</div>';return}
+  if(!NET.conns.length){box.innerHTML='<div class="muted">No cable or Wi-Fi connection is up.</div>';return}
+  if(!NET.conns.some(c=>c.uuid===netSel)){netSel=NET.conns[0].uuid;netMode=null}
+  const c=NET.conns.find(k=>k.uuid===netSel),mode=netMode||c.method,p=NET.pending;
+  const saved=(c.saved.addresses||'').split(',')[0].trim();
+  const pre=c.method==='manual'&&saved
+    ?{address:saved.split('/')[0],prefix:+saved.split('/')[1]||24,gateway:c.saved.gateway,dns:(c.saved.dns||'').split(',').map(s=>s.trim()).filter(Boolean).join(', ')}
+    :{address:c.now.address,prefix:c.now.prefix||24,gateway:c.now.gateway,dns:c.now.dns.join(', ')};
+  const sizes=NET_SIZES.some(s=>s[0]===pre.prefix)?NET_SIZES:[[pre.prefix,'/'+pre.prefix],...NET_SIZES];
+  box.innerHTML=`
+    ${p?`<div class="net-pending">${ICON.clock}<span>Trying the new address ${esc(p.address||'')}: it goes back by itself in about ${Math.max(1,Math.ceil(p.left/60))} min, unless the page is opened at the new address.</span></div>`:''}
+    ${NET.conns.length>1?`<label class="set-row">Connection <select id="netConn">${NET.conns.map(k=>`<option value="${esc(k.uuid)}"${k.uuid===netSel?' selected':''}>${esc(netLabel(k))}</option>`).join('')}</select></label>`
+      :`<div class="set-row">${esc(netLabel(c))}</div>`}
+    <div class="set-row net-now">Now: <b>${esc(c.now.address||'—')}${c.now.address?' / '+c.now.prefix:''}</b> · router ${esc(c.now.gateway||'—')} · DNS ${esc(c.now.dns.join(', ')||'—')} · <b>${c.method==='manual'?'Fixed address':'Automatic (DHCP)'}</b></div>
+    <div class="set-row"><span class="seg" id="netMode"><button type="button" data-m="auto" class="${mode==='auto'?'on':''}">Automatic (DHCP)</button><button type="button" data-m="manual" class="${mode==='manual'?'on':''}">Fixed address (static)</button></span></div>
+    <div id="netFields"${mode==='manual'?'':' hidden'}>
+      <label class="set-row">Address <input id="netAddr" type="text" inputmode="decimal" value="${esc(pre.address)}" placeholder="e.g. 192.168.1.50" spellcheck="false" autocomplete="off"></label>
+      <label class="set-row">Network size <select id="netPrefix">${sizes.map(([n,l])=>`<option value="${n}"${n===pre.prefix?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="set-row">Router (gateway) <input id="netGw" type="text" inputmode="decimal" value="${esc(pre.gateway)}" placeholder="e.g. 192.168.1.1" spellcheck="false" autocomplete="off"></label>
+      <label class="set-row">DNS <input id="netDns" type="text" value="${esc(pre.dns)}" placeholder="the router, or 8.8.8.8, 1.1.1.1" spellcheck="false" autocomplete="off"></label>
+      <div class="set-note">Choose an address outside the range the router hands out by itself (or reserve it in the router), so no other device gets it.</div>
+    </div>
+    <div class="set-row"><button id="netApply" type="button" class="primary">Apply</button></div>
+    <div class="set-note">After Apply the connection drops for a moment and this page moves to the new address by itself. If the Pi can’t be reached there within 3 minutes, it goes back to its old settings by itself — also if it is restarted before then.</div>`;
+}
+el('netBox').addEventListener('change',e=>{if(e.target.id==='netConn'){netSel=e.target.value;netMode=null;renderNet()}});
+el('netBox').addEventListener('click',async e=>{
+  const m=e.target.closest('#netMode [data-m]');
+  if(m){netMode=m.dataset.m;el('netMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===m));el('netFields').hidden=netMode!=='manual';return}
+  if(!e.target.closest('#netApply')||!NET)return;
+  const c=NET.conns.find(k=>k.uuid===netSel);if(!c)return;
+  const mode=netMode||c.method;
+  const address=mode==='manual'?el('netAddr').value.trim():'',prefix=mode==='manual'?+el('netPrefix').value:0;
+  const gateway=mode==='manual'?el('netGw').value.trim():'';
+  const dns=mode==='manual'?(el('netDns').value.split(/[\s,;]+/).filter(Boolean).join(',')||gateway):'';
+  if(mode==='auto'&&c.method==='auto'){toast('It is already automatic (DHCP)');return}
+  if(mode==='manual'&&c.method==='manual'&&address===c.now.address&&gateway===c.now.gateway&&prefix===c.now.prefix&&dns===c.now.dns.join(',')){toast('Nothing changed');return}
+  const sure=await confirmBox({
+    message:mode==='manual'?'Give the Pi the fixed address '+address+'?':'Let the router give the Pi its address (automatic)?',
+    detail:mode==='manual'
+      ?netLabel(c)+'. The connection drops for a moment, then this page opens at '+address+'. If the Pi can’t be reached there, it goes back to the old settings by itself after 3 minutes.'
+      :netLabel(c)+'. The connection drops for a moment. This page waits for the Pi at '+c.now.address+'; if the router gives it a new address, find it in the router’s list of devices. If the router gives no address, the Pi goes back to the old settings by itself after 3 minutes.',
+    ok:'Apply'});
+  if(!sure)return;
+  let r;
+  try{r=await helper('net-set',mode==='manual'?[c.uuid,'manual',address+'/'+prefix,gateway,dns]:[c.uuid,'auto'])}
+  catch(err){toast(err.message,true);return}
+  followNewAddress(r,mode);
+});
+// wait until the Pi answers at the new address, then open the page there (signed in once; it keeps the change)
+function followNewAddress(r,mode){
+  netFollowing=true;
+  const url=r.goTo+'?follow='+encodeURIComponent(r.follow),old=location.origin+'/',started=Date.now();
+  const show=html=>{el('netBox').innerHTML='<div class="net-pending">'+ICON.clock+'<span>'+html+'</span></div>'};
+  const probe=()=>fetch(r.goTo+'icon.svg?t='+Date.now(),{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(2500)}).then(()=>true,()=>false);
+  const step=async()=>{
+    const s=Math.round((Date.now()-started)/1000);
+    if(s>4&&await probe()){show('The Pi answers at <a href="'+esc(url)+'">'+esc(r.goTo)+'</a> — opening it…');setTimeout(()=>{location.href=url},800);return}
+    if(mode==='auto'&&s>=40){
+      if(s>=240){show('The Pi did not come back at <b>'+esc(r.goTo)+'</b>. Find its new address in the router’s list of devices, and open <b>http://NEW-ADDRESS:'+esc(location.port||80)+'/</b>.');return}
+      show('The Pi has not come back at <a href="'+esc(url)+'">'+esc(r.goTo)+'</a> ('+s+' s) — the router has probably given it a new address. Look in the router’s list of devices. This page keeps waiting here.');
+      setTimeout(step,3000);return;
+    }
+    if(s>=150){show('The Pi did not answer at <b>'+esc(r.goTo)+'</b>. It goes back to its old settings by itself within a minute — then open <a href="'+esc(old)+'">the old address</a> again.<br>Is that address free, and in the router’s network?');return}
+    show('Changing the Pi’s address… waiting for it to answer at <a href="'+esc(url)+'">'+esc(r.goTo)+'</a> ('+s+' s).<br>If it never does, the Pi goes back to its old settings by itself after 3 minutes.');
+    setTimeout(step,2000);
+  };
+  step();
+}
+// this page was opened at the Pi's new address: keep the new settings
+function netKeepCheck(){
+  const p=state&&state.net_pending;
+  if(!p||netKeepTried)return;
+  if(p.method!=='auto'&&location.hostname!==p.address)return;
+  netKeepTried=true;
+  setTimeout(async()=>{
+    try{await helper('net-keep');toast('The new network settings are kept.');if(sectionOpen('secNetwork'))loadNet()}
+    catch{setTimeout(()=>{netKeepTried=false;load().catch(()=>{})},4000)}   // too early: the change has not happened yet
+  },2500);
+}
+
+// ---------------- network › Wi-Fi: on / off (with the country), search, join (also a hidden network), forget ----------------
+let WIFI=null,WSCAN=null,wifiJoin=null,wifiBusy='',wifiUpping='',wifiSavedOpen=true;
+async function loadWifi(){try{WIFI=await api('/wifi');renderWifi()}catch(e){el('wifiBox').innerHTML='<div class="muted">'+esc(e.message)+'</div>'}}
+function wifiFollow(){for(const ms of [4000,10000,20000])setTimeout(()=>{if(sectionOpen('secNetwork')&&!wifiBusy)loadWifi()},ms)}
+const wifiSec=s=>(!s?'open':/WPA3|SAE/.test(s)&&!/WPA2|WPA1|WPA /.test(s+' ')?'sae':'wpa');
+const wifiBars=sig=>'<span class="wifi-bars" title="Signal '+sig+'%">'+[25,50,75].map((t,i)=>'<i class="b'+i+(sig>=t?' on':'')+'"></i>').join('')+'<i class="b3'+(sig>=90?' on':'')+'"></i></span>';
+const countryOpts=(list,sel)=>list.map(c=>'<option value="'+c.code+'"'+(c.code===sel?' selected':'')+'>'+esc(c.name)+' ('+c.code+')</option>').join('');
+const pageOverWifi=()=>!!(NET&&NET.conns&&NET.conns.some(c=>c.kind==='wifi'&&c.now.address===location.hostname));
+function renderWifi(){
+  const w=WIFI,box=el('wifiBox');if(!w||!box)return;
+  if(!w.available){box.innerHTML='<div class="muted">'+esc(w.why||'Not available here')+'</div>';return}
+  if(!w.radio){
+    box.innerHTML=`
+      <div class="set-row net-now">Wi-Fi is <b>off</b>.</div>
+      <label class="set-row">Country <select id="wifiCountry">${w.country?'':'<option value="">Choose the country…</option>'}${countryOpts(w.countries||[],w.country)}</select></label>
+      <div class="set-row"><button id="wifiOn" type="button" class="primary"${wifiBusy?' disabled':''}>${esc(wifiBusy||'Turn Wi-Fi on')}</button></div>
+      <div class="set-note">Wi-Fi uses the radio rules of the country it is in: Raspberry Pi OS keeps Wi-Fi off until the country is set.</div>`;
+    return;
+  }
+  const cur=w.current,nets=WSCAN&&WSCAN.networks,join=wifiJoin;
+  const joinForm=join?`
+    <div class="wifi-join">
+      <div class="set-row"><b>${join.hidden?'Add a hidden network':'Join “'+esc(join.ssid)+'”'}</b></div>
+      ${join.hidden?`<label class="set-row">Network name (SSID) <input id="wifiSsid" type="text" maxlength="32" spellcheck="false" autocomplete="off" value="${esc(join.ssid||'')}"></label>
+        <label class="set-row">Security <select id="wifiSecSel">${[['wpa','WPA / WPA2 Personal'],['sae','WPA3 Personal'],['open','None (open network)']].map(([v,l])=>`<option value="${v}"${v===join.security?' selected':''}>${l}</option>`).join('')}</select></label>`:''}
+      ${join.security!=='open'?`<label class="set-row">Password <input id="wifiPass" type="password" maxlength="64" autocomplete="new-password" spellcheck="false"></label>
+        <label class="set-row"><input type="checkbox" id="wifiShowPass"> Show the password</label>`:''}
+      <div class="set-row"><button id="wifiJoinGo" type="button" class="primary"${wifiBusy?' disabled':''}>${esc(wifiBusy||'Connect')}</button><button id="wifiJoinCancel" type="button"${wifiBusy?' disabled':''}>Cancel</button></div>
+      <div class="set-note">The password is sent to the Pi only and kept there in a file only the system can read; it is never shown or sent back to a page.${pageOverWifi()?' <b>This page reaches the Pi over Wi-Fi</b>: if the Pi changes network, open it again at its new address.':''}</div>
+    </div>`:'';
+  const list=!nets?'':!nets.length?'<div class="muted">No Wi-Fi networks found.</div>':nets.map((n,i)=>`
+    <div class="row wifi-row${n.current?' cur':''}">${wifiBars(n.signal)}<div class="t"><div>${esc(n.ssid)}${n.secure?' <span title="Needs a password">🔒</span>':''}</div>
+      <div class="sub">${n.current?'<span class="on-pill">connected</span> · ':''}${esc(n.security||'open')} · ${n.band} · ${n.signal}%</div></div>
+      ${n.current?'':`<button type="button" class="small" data-wjoin="${i}">Connect</button>`}</div>`).join('');
+  const saved=(w.saved||[]).map((s,i)=>`<div class="row wifi-row${s.active?' cur':''}"><div class="t"><div>${esc(s.ssid)}${s.hidden?' <span class="sub">(hidden)</span>':''}</div>
+      <div class="sub">${s.active?'<span class="on-pill">connected</span>':'saved — joins by itself when in reach'}</div></div>
+      ${s.active?'':`<button type="button" data-wup="${i}" class="small primary"${wifiBusy?' disabled':''}>${wifiUpping===s.uuid?'Connecting…':'Connect'}</button>`}
+      <button type="button" data-wforget="${i}" class="small danger"${wifiUpping===s.uuid?' disabled':''}>Forget</button></div>`).join('');
+  box.innerHTML=`
+    <div class="set-row net-now">Now: ${cur?'<b>'+esc(cur.ssid)+'</b> · signal '+cur.signal+'%':'<b>not connected</b>'}</div>
+    <div class="set-row">
+      <button id="wifiScanBtn" type="button" class="primary"${wifiBusy==='Looking…'?' disabled':''}>${wifiBusy==='Looking…'?'Looking…':'Search for networks'}</button>
+      <button id="wifiHiddenBtn" type="button">Add a hidden network…</button>
+      <button id="wifiOffBtn" type="button" class="link-btn">Turn Wi-Fi off</button>
+    </div>
+    ${join&&join.hidden?joinForm:''}
+    <div class="wifi-list">${list}</div>
+    ${join&&!join.hidden?joinForm:''}
+    ${saved?`<details class="bk-list"${wifiSavedOpen?' open':''}><summary>Saved Wi-Fi networks (${w.saved.length})</summary>${saved}</details>`:''}`;
+  const det=box.querySelector('details');if(det)det.addEventListener('toggle',()=>{wifiSavedOpen=det.open});
+  if(join)setTimeout(()=>((el('wifiSsid')&&!el('wifiSsid').value)?el('wifiSsid'):el('wifiPass'))?.focus(),30);
+}
+el('wifiBox').addEventListener('change',e=>{
+  if(e.target.id==='wifiShowPass')el('wifiPass').type=e.target.checked?'text':'password';
+  if(e.target.id==='wifiSecSel'&&wifiJoin){wifiJoin.ssid=el('wifiSsid').value;wifiJoin.security=e.target.value;renderWifi()}
+});
+el('wifiBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='wifiPass'||e.target.id==='wifiSsid')){e.preventDefault();el('wifiJoinGo')?.click()}});
+el('wifiBox').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!WIFI)return;
+  const attempt=async(fn)=>{try{return await fn()}catch(err){toast(err.message,true);return null}};
+  if(b.id==='wifiOn'){
+    const country=el('wifiCountry').value;
+    if(!country){toast('Choose the country first',true);return}
+    wifiBusy='Turning on…';renderWifi();
+    if(country!==WIFI.country)await attempt(()=>helper('wifi-country',[country]));
+    await attempt(()=>helper('wifi-radio',['on']));
+    wifiBusy='';await loadWifi();wifiFollow();
+  }else if(b.id==='wifiOffBtn'){
+    if(!(await confirmBox({message:'Turn Wi-Fi off?',ok:'Turn off',danger:pageOverWifi(),
+      detail:pageOverWifi()?'This page reaches the Pi over Wi-Fi: it will lose the Pi. Use the cable address to open it again.':'The cable keeps working.'})))return;
+    await attempt(()=>helper('wifi-radio',['off']));WSCAN=null;wifiJoin=null;loadWifi();
+  }else if(b.id==='wifiScanBtn'){
+    wifiBusy='Looking…';renderWifi();
+    const r=await attempt(()=>helper('wifi-scan'));
+    wifiBusy='';if(r)WSCAN=r;
+    loadWifi();
+  }else if(b.dataset.wup!==undefined){
+    const s=WIFI.saved[+b.dataset.wup];if(!s)return;
+    if(pageOverWifi()&&!(await confirmBox({message:'Join “'+s.ssid+'”?',ok:'Connect',
+      detail:'This page reaches the Pi over Wi-Fi: if the Pi moves to another network, open it again at its new address (or use the cable address).'})))return;
+    wifiUpping=s.uuid;wifiBusy='Connecting…';renderWifi();
+    if(await attempt(()=>helper('wifi-up',[s.uuid])))toast('Connected to '+s.ssid+'.');
+    wifiUpping='';wifiBusy='';WSCAN=null;await loadWifi();loadNet();
+  }else if(b.id==='wifiHiddenBtn'){wifiJoin={hidden:true,ssid:'',security:'wpa'};renderWifi()}
+  else if(b.dataset.wjoin!==undefined){
+    const n=WSCAN&&WSCAN.networks[+b.dataset.wjoin];if(!n)return;
+    wifiJoin={hidden:false,ssid:n.ssid,security:wifiSec(n.security)};renderWifi();
+  }else if(b.id==='wifiJoinCancel'){wifiJoin=null;renderWifi()}
+  else if(b.id==='wifiJoinGo'&&wifiJoin){
+    const ssid=wifiJoin.hidden?el('wifiSsid').value.trim():wifiJoin.ssid;
+    const security=wifiJoin.hidden?el('wifiSecSel').value:wifiJoin.security;
+    const password=el('wifiPass')?el('wifiPass').value:'';
+    if(!ssid){toast('Type the network name',true);return}
+    if(security!=='open'&&password.length<8){toast('A Wi-Fi password has at least 8 characters',true);return}
+    wifiBusy='Connecting… (up to a minute)';wifiJoin.ssid=ssid;wifiJoin.security=security;renderWifi();
+    const r=await attempt(()=>helper('wifi-connect',[ssid,security,wifiJoin.hidden?'hidden':'visible',security==='open'?'':password]));
+    wifiBusy='';
+    if(r){wifiJoin=null;WSCAN=null;toast('Connected to '+ssid+'.');loadNet()}
+    await loadWifi();
+  }else if(b.dataset.wforget!==undefined){
+    const s=WIFI.saved[+b.dataset.wforget];if(!s)return;
+    if(!(await confirmBox({message:'Forget “'+s.ssid+'”?',ok:'Forget',danger:true,
+      detail:(s.active&&pageOverWifi()?'This page reaches the Pi over this network: it will lose the Pi. ':'')+'The Pi no longer joins it by itself; its password is deleted.'})))return;
+    await attempt(()=>helper('wifi-forget',[s.uuid]));loadWifi();loadNet();
+  }
+});
+
+// ---------------- this Pi ----------------
+async function refreshPi(){
+  try{
+    const facts=await api('/pi');
+    el('piFacts').replaceChildren(...Object.entries(facts).flatMap(([label,value])=>{
+      const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;return [dt,dd];
+    }));
+    el('piName').value=facts['Player name'];
+  }catch(e){toast(e.message,true)}
+}
+el('refreshPi').onclick=refreshPi;
+el('piNameForm').onsubmit=e=>{e.preventDefault();run(async()=>{await post('/player-name',el('piName').value);await refreshPi();toast('Name saved.')})};
+const deviceWords={'time-sync':['Sync the clock with internet time now?','','Sync'],'player-restart':['Restart the player?','The TV goes black for a few seconds.','Restart'],
+  'pi-reboot':['Reboot the Pi?','The TV and this page are away for about a minute.','Reboot'],'pi-shutdown':['Shut down the Pi?','It stays off until its power is switched off and on again.','Shut down']};
+for(const button of document.querySelectorAll('[data-device]'))button.onclick=async()=>{
+  const [message,detail,ok]=deviceWords[button.dataset.device];
+  if(!await confirmBox({message,detail,ok,danger:button.dataset.device==='pi-shutdown'}))return;
+  try{await helper(button.dataset.device);toast(button.textContent+': done.');if(button.dataset.device==='time-sync'){await load();refreshPi()}}
+  catch(e){toast(e.message,true)}
+};
+
+// ---------------- start ----------------
+async function start(){
+  try{
+    if(await load()){el('app').hidden=false;el('gate').hidden=true}
+  }catch(e){if(el('gate').hidden){el('app').hidden=false;toast(e.message,true)}}
+}
+if(location.hash==='#wrong-key'||location.hash==='#locked'){
+  const message=location.hash==='#locked'?LOCKED:'That key is not right';
+  history.replaceState(null,'',location.pathname);
+  showGate(message);
+}else start();
+setInterval(()=>{if(!busy&&state&&!el('app').hidden)now().catch(e=>{if(!el('app').hidden)setConn(false)})},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state&&!el('app').hidden)now().catch(()=>setConn(false))});
+</script>
+</body>
+</html>
