@@ -1,5 +1,9 @@
 # Pi Zero Slideshow
 
+## Download Pi Zero Slideshow 1.0.0
+
+[bk-pi-slideshow-1.0.0.tar.gz](https://github.com/bksrinivasvizag/BK-Pi-Slideshow/releases/download/v1.0.0/bk-pi-slideshow-1.0.0.tar.gz): copy it to the Pi, unpack it with `tar xzf bk-pi-slideshow-1.0.0.tar.gz`, and run `sudo sh install.sh` inside the unpacked folder (details under **Install on the Pi**). Newer versions are on the [Releases page](https://github.com/bksrinivasvizag/BK-Pi-Slideshow/releases/latest).
+
 A standalone HDMI photo player for Raspberry Pi Zero 2 W. Uses Python's standard library, mpv and Raspberry Pi OS Lite (64-bit). A phone or PC on the same LAN or private VPN supplies the control screen. HDMI playback runs locally, including when Wi-Fi is offline.
 
 ## Install on the Pi
